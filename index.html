@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Balance de Macronutrientes - Aves Neotropicales</title>
+    <!-- Tailwind CSS para el diseño visual premium y responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js para las gráficas de convergencia -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Three.js para la visualización geométrica interactiva en 3D -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- OrbitControls para que el usuario pueda rotar el plano 3D con ratón/touch -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- Configuración personalizada de Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        navy: {
+                            800: '#1F4E79',
+                            600: '#2E75B6',
+                            200: '#D6E4F7',
+                            100: '#EAF2F8',
+                            900: '#12314E'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Tipografía limpia tipo dashboard */
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f0f4f8;
+        }
+        /* Ocultar flechas de inputs numéricos en algunos navegadores */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Encabezado / Navbar -->
+    <header class="bg-navy-800 text-white shadow-md py-4 px-6">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <!-- Icono representativo de ave/ciencia -->
+                <svg class="w-8 h-8 text-navy-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
+                </svg>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-bold tracking-tight">EcoNutri-Neotrop</h1>
+                    <p class="text-xs text-navy-200">Balance de Macronutrientes en Aves Neotropicales mediante Métodos Numéricos 3x3</p>
+                </div>
+            </div>
+            <div class="text-right text-xs text-navy-100 hidden md:block">
+                <span>Variables del Sistema: <strong>x₁</strong> Proteínas | <strong>x₂</strong> Lípidos | <strong>x₃</strong> Carbohidratos</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- COLUMNA IZQUIERDA: CONTROLES DE ENTRADA (5 columnas en pantallas grandes) -->
+        <section class="lg:col-span-5 flex flex-col gap-6">
+            
+            <!-- 1. Selector de Escenarios -->
+            <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+                <h2 class="text-sm font-semibold text-navy-800 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-navy-600"></span> 1. Escenarios de Simulación
+                </h2>
+                <div class="grid grid-cols-3 gap-2">
+                    <button id="btn-ideal" onclick="cargarEscenario('ideal')" class="py-2.5 px-2 bg-navy-100 text-navy-800 font-medium rounded-lg hover:bg-navy-200 active:bg-navy-300 transition-colors border border-navy-200 text-xs md:text-sm text-center">
+                        Ideal
+                        <div class="text-[10px] text-slate-500 font-normal">κ ≈ 1.89</div>
+                    </button>
+                    <button id="btn-estres" onclick="cargarEscenario('estres')" class="py-2.5 px-2 bg-navy-100 text-navy-800 font-medium rounded-lg hover:bg-navy-200 active:bg-navy-300 transition-colors border border-navy-200 text-xs md:text-sm text-center">
+                        Estrés-Migr.
+                        <div class="text-[10px] text-slate-500 font-normal">κ ≈ 1.85</div>
+                    </button>
+                    <button id="btn-mal" onclick="cargarEscenario('mal')" class="py-2.5 px-2 bg-navy-100 text-navy-800 font-medium rounded-lg hover:bg-navy-200 active:bg-navy-300 transition-colors border border-navy-200 text-xs md:text-sm text-center">
+                        Mal Condic.
+                        <div class="text-[10px] text-slate-500 font-normal">κ ≈ 2003</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. Matriz Editable y Vector b -->
+            <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+                <h2 class="text-sm font-semibold text-navy-800 uppercase tracking-wider mb-4 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-navy-600"></span> 2. Sistema de Ecuaciones [A][x] = [b]
+                </h2>
+                <div class="bg-slate-50 p-4 rounded-lg border border-slate-100 mb-4">
+                    <div class="grid grid-cols-4 gap-2 mb-2 text-center text-xs font-semibold text-slate-500">
+                        <div>x₁ (Prot)</div>
+                        <div>x₂ (Líp)</div>
+                        <div>x₃ (Carb)</div>
+                        <div class="border-l border-slate-300 pl-2">Vector b</div>
+                    </div>
+                    
+                    <!-- Fila 1 -->
+                    <div class="grid grid-cols-4 gap-2 mb-2">
+                        <input type="number" step="any" id="a00" class="w-full bg-white border border-slate-300 rounded p-1.5 text-center text-sm focus:outline-none focus:ring-2 focus:ring-navy-600 transition-all" value="10">
+                        <input type="number" step="any" id="a01" class="w-full bg-white border border-slate-300 rounded p-1.5 text-center text-sm focus:outline-none focus:ring-2 focus:ring-navy-600 transition-all" value="1">
+                        <input type="number" step="any" id="a02" class="w-full bg-white border border-slate-300 rounded p-1.5 text-center text-sm focus:outline-none focus:ring-2 focus:ring-navy-600 transition-all" value="0.5">
+                        <input type="number" step="any" id="b0" class="w-full bg-navy-100 border border-navy-300 rounded p-1.5 text-center text-sm font-medium focus:outline-none focus:ring-2 focus:ring-navy-600 transition-all border-l-4" value="25">
+                    </div>
+                    <!-- Fila 2 -->
+                    <div class="grid grid-cols-4 gap-2 mb-2">
+                        <input type="number" step="any" id="a10" class="w-full bg-white border border-slate-300 rounded p-1.5 text-center text-sm focus:outline-none focus:ring-2 focus:ring-navy-600 transition-all" value="1">
+                        <input type="number" step="any" id="a11" class="w-full bg-white border border-slate-300 rounded p-1.5 text-center text-sm focus:outline-none focus:ring-2 focus:ring-navy-600 transition-all" value="8">
+                        <input type="number" step="any" id="a12" class="w-full bg-white border border-slate-300 rounded p-1.5 text-center text-sm focus:outline-none focus:ring-2 focus:ring-navy-600 transition-all" value="1">
+                        <input type="number" step="any" id="b1" class="w-full bg-navy-100 border border-navy-300 rounded p-1.5 text-center text-sm font-medium focus:outline-none focus:ring-2 focus:ring-navy-600 transition-all border-l-4" value="20">
+                    </div>
+                    <!-- Fila 3 -->
+                    <div class="grid grid-cols-4 gap-2">
+                        <input type="number" step="any" id="a20" class="w-full bg-white border border-slate-300 rounded p-1.5 text-center text-sm focus:outline-none focus:ring-2 focus:ring-navy-600 transition-all" value="0.5">
+                        <input type="number" step="any" id="a21" class="w-full bg-white border border-slate-300 rounded p-1.5 text-center text-sm focus:outline-none focus:ring-2 focus:ring-navy-600 transition-all" value="1">
+                        <input type="number" step="any" id="a22" class="w-full bg-white border border-slate-300 rounded p-1.5 text-center text-sm focus:outline-none focus:ring-2 focus:ring-navy-600 transition-all" value="6">
+                        <input type="number" step="any" id="b2" class="w-full bg-navy-100 border border-navy-300 rounded p-1.5 text-center text-sm font-medium focus:outline-none focus:ring-2 focus:ring-navy-600 transition-all border-l-4" value="15">
+                    </div>
+                </div>
+
+                <!-- Parámetros de Métodos de Iteración (SOR ω y Tolerancia) -->
+                <div class="border-t border-slate-100 pt-3 space-y-3">
+                    <div>
+                        <div class="flex justify-between items-center text-xs font-semibold text-slate-600 mb-1">
+                            <span>Parámetro de Relajación SOR (ω):</span>
+                            <span id="sor-val" class="px-2 py-0.5 bg-navy-600 text-white rounded text-xs">1.25</span>
+                        </div>
+                        <input type="range" id="sor-w" min="0.1" max="1.99" step="0.01" value="1.25" oninput="actualizarSorLabel(this.value)" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-navy-600">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 uppercase">Tolerancia (ε)</label>
+                            <input type="text" id="tolerancia" value="1e-6" class="w-full bg-slate-50 border border-slate-300 rounded p-1 text-center text-xs focus:ring-1 focus:ring-navy-600 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 uppercase">Iteraciones Máximas</label>
+                            <input type="number" id="max-iter" value="1000" class="w-full bg-slate-50 border border-slate-300 rounded p-1 text-center text-xs focus:ring-1 focus:ring-navy-600 focus:outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botón de Resolver -->
+                <button onclick="resolverYVisualizar()" class="w-full mt-4 py-3 bg-navy-600 text-white font-bold rounded-xl shadow hover:bg-navy-800 active:transform active:scale-95 transition-all text-sm tracking-wide flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+                    </svg>
+                    RESOLVER SISTEMA
+                </button>
+            </div>
+
+            <!-- 3. Alertas y Semáforos de Condición -->
+            <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+                <h2 class="text-sm font-semibold text-navy-800 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-navy-600"></span> 3. Diagnóstico del Sistema
+                </h2>
+                <div class="flex items-center gap-4 p-3 rounded-lg bg-slate-50 border border-slate-100">
+                    <div id="condicion-semaforo" class="w-5 h-5 rounded-full bg-green-500 flex-shrink-0 animate-pulse"></div>
+                    <div>
+                        <div class="text-xs text-slate-500 font-semibold uppercase">Número de Condición Estimado κ(A)</div>
+                        <div id="condicion-val" class="text-lg font-black text-slate-800">1.89</div>
+                    </div>
+                </div>
+
+                <!-- Alertas visuales dinámicas -->
+                <div id="alert-box" class="hidden mt-3 p-3 rounded-lg border text-xs">
+                    <span class="font-bold block mb-1" id="alert-title">¡Sistema Mal Condicionado!</span>
+                    <p id="alert-desc"></p>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- COLUMNA DERECHA: RESULTADOS, GRÁFICO Y GEOMETRÍA 3D (7 columnas en pantallas grandes) -->
+        <section class="lg:col-span-7 flex flex-col gap-6">
+            
+            <!-- 4. Tabla de Resultados -->
+            <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200 overflow-hidden">
+                <h2 class="text-sm font-semibold text-navy-800 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-navy-600"></span> 4. Resultados de los Métodos Numéricos
+                </h2>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
+                        <thead class="bg-slate-50 font-semibold text-slate-700">
+                            <tr>
+                                <th class="py-3 px-4 rounded-l-lg">Método</th>
+                                <th class="py-3 px-2">Solución [x₁, x₂, x₃] (%)</th>
+                                <th class="py-3 px-2 text-center">Iteraciones</th>
+                                <th class="py-3 px-2">Error Final</th>
+                                <th class="py-3 px-4 text-center rounded-r-lg">¿Convergió?</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-resultados-body" class="divide-y divide-slate-100">
+                            <!-- Inserción dinámica por JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Pestañas para Gráfico de Convergencia / Visualización 3D -->
+            <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200 flex flex-col flex-grow min-h-[450px]">
+                <div class="flex border-b border-slate-200 mb-4">
+                    <button id="tab-visualizacion" onclick="cambiarPestaña('visualizacion')" class="pb-2.5 px-4 font-semibold text-sm border-b-2 border-navy-600 text-navy-800 focus:outline-none">
+                        Geometría 3D (Ecuaciones como Planos)
+                    </button>
+                    <button id="tab-grafico" onclick="cambiarPestaña('grafico')" class="pb-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-slate-500 hover:text-navy-600 focus:outline-none">
+                        Gráfico de Convergencia Logarítmico
+                    </button>
+                </div>
+
+                <!-- Panel 1: Espacio 3D Three.js -->
+                <div id="panel-visualizacion" class="relative flex-grow flex flex-col">
+                    <div class="mb-2 text-xs text-slate-500 flex flex-wrap gap-4 items-center bg-slate-50 p-2 rounded border border-slate-100">
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 bg-[#E57373] inline-block rounded"></span> Plano 1 (Proteínas)</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 bg-[#81C784] inline-block rounded"></span> Plano 2 (Lípidos)</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 bg-[#64B5F6] inline-block rounded"></span> Plano 3 (Carbohidratos)</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 bg-yellow-400 inline-block rounded-full animate-ping"></span> Solución (Punto de Intersección)</span>
+                    </div>
+                    <!-- Contenedor del Canvas de Three.js -->
+                    <div id="canvas-container" class="w-full h-80 md:h-[350px] bg-slate-900 rounded-lg overflow-hidden relative">
+                        <div class="absolute top-2 right-2 z-10 bg-slate-800/80 text-white p-1.5 rounded text-[10px] space-y-0.5 pointer-events-none">
+                            <p>Arrástralo para rotar plano 3D</p>
+                            <p>Usa la rueda o pellizca para Zoom</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel 2: Chart.js -->
+                <div id="panel-grafico" class="hidden flex-grow flex flex-col justify-center">
+                    <div class="w-full h-80 md:h-[350px]">
+                        <canvas id="chartConvergencia"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. Panel de Interpretación Biológica -->
+            <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+                <h2 class="text-sm font-semibold text-navy-800 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-navy-600"></span> 5. Interpretación Ecológica & Nutricional
+                </h2>
+                <div class="bg-navy-50/60 border border-navy-100 p-4 rounded-xl">
+                    <p id="interpretacion-bio" class="text-xs md:text-sm leading-relaxed text-slate-700">
+                        <!-- Generación dinámica -->
+                    </p>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-800 text-slate-400 py-4 text-center text-xs mt-auto border-t border-slate-700">
+        <p>© 2026 EcoNutri-Neotrop - Simulación de Ecosistemas y Metabolismo de Aves. Basado en Métodos Numéricos Avanzados.</p>
+    </footer>
+
+    <!-- LOGICA DEL SIMULADOR - SCRIPTS JAVASCRIPT -->
+    <script>
+        // CONFIGURACIÓN DE LOS ESCENARIOS PREESTABLECIDOS
+        const escenarios = {
+            ideal: {
+                A: [[10, 1, 0.5], [1, 8, 1], [0.5, 1, 6]],
+                b: [25, 20, 15],
+                condicion: 1.89,
+                desc: "Escenario ideal de alimentación para aves en estado reproductivo óptimo. La matriz está bien condicionada debido a la dominancia diagonal, lo que significa que el ave dispone de recursos balanceados. Los algoritmos iterativos convergerán rápidamente sin oscilaciones."
+            },
+            estres: {
+                A: [[100, 10, 5], [10, 80, 8], [5, 8, 60]],
+                b: [250, 200, 150],
+                condicion: 1.85,
+                desc: "Escenario de estrés metabólico por migración severa. El metabolismo requiere flujos de macronutrientes extremadamente altos (magnitud de coeficientes multiplicada por 10). A pesar de la escala del esfuerzo, la matriz mantiene una excelente dominancia diagonal; la convergencia es veloz, simulando una adaptación homeostática precisa y estable."
+            },
+            mal: {
+                A: [[10, 9.99, 0.5], [9.99, 10, 0.5], [0.5, 0.5, 6]],
+                b: [25, 24.9, 15],
+                condicion: 2003,
+                desc: "Escenario de desbalance crítico (Mal Condicionado). Las fuentes alimenticias de proteínas (x₁) y lípidos (x₂) son metabólicamente indistinguibles para el ave (las ecuaciones 1 y 2 son casi paralelas). Cambios imperceptibles en la dieta disponibles alteran radicalmente la asimilación del organismo. Los algoritmos iterativos estándar sufrirán severas dificultades para converger debido a la cercanía con la singularidad geométrica."
+            }
+        };
+
+        // Variables de gráficos y 3D globales
+        let chartInstance = null;
+        let scene, camera, renderer, controls;
+        let planeMeshes = [], intersectionPointMesh = null;
+
+        // Cargar Escenarios en los inputs del grid
+        function cargarEscenario(nombre) {
+            const esc = escenarios[nombre];
+            if (!esc) return;
+
+            // Actualizar inputs en la interfaz
+            for(let i=0; i<3; i++) {
+                for(let j=0; j<3; j++) {
+                    document.getElementById(`a${i}${j}`).value = esc.A[i][j];
+                }
+                document.getElementById(`b${i}`).value = esc.b[i];
+            }
+
+            // Activar botón del escenario correspondiente
+            ['ideal', 'estres', 'mal'].forEach(id => {
+                const btn = document.getElementById(`btn-${id}`);
+                if (id === nombre) {
+                    btn.classList.remove('bg-navy-100', 'text-navy-800');
+                    btn.classList.add('bg-navy-600', 'text-white');
+                } else {
+                    btn.classList.remove('bg-navy-600', 'text-white');
+                    btn.classList.add('bg-navy-100', 'text-navy-800');
+                }
+            });
+
+            // Resolver automáticamente tras el cambio
+            resolverYVisualizar();
+        }
+
+        function actualizarSorLabel(valor) {
+            document.getElementById('sor-val').textContent = valor;
+        }
+
+        // Pestañas (Visualización 3D / Gráficos)
+        function cambiarPestaña(pestaña) {
+            const panelVis = document.getElementById('panel-visualizacion');
+            const panelGraf = document.getElementById('panel-grafico');
+            const tabVis = document.getElementById('tab-visualizacion');
+            const tabGraf = document.getElementById('tab-grafico');
+
+            if (pestaña === 'visualizacion') {
+                panelVis.classList.remove('hidden');
+                panelGraf.classList.add('hidden');
+                tabVis.className = "pb-2.5 px-4 font-semibold text-sm border-b-2 border-navy-600 text-navy-800 focus:outline-none";
+                tabGraf.className = "pb-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-slate-500 hover:text-navy-600 focus:outline-none";
+                // Forzar el redimensionado de Three.js
+                if (renderer) {
+                    const width = document.getElementById('canvas-container').clientWidth;
+                    const height = document.getElementById('canvas-container').clientHeight;
+                    renderer.setSize(width, height);
+                    camera.aspect = width / height;
+                    camera.updateProjectionMatrix();
+                }
+            } else {
+                panelVis.classList.add('hidden');
+                panelGraf.classList.remove('hidden');
+                tabVis.className = "pb-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-slate-500 hover:text-navy-600 focus:outline-none";
+                tabGraf.className = "pb-2.5 px-4 font-semibold text-sm border-b-2 border-navy-600 text-navy-800 focus:outline-none";
+            }
+        }
+
+        // OPERACIONES DE ÁLGEBRA LINEAL BÁSICAS
+        function obtenerSistema() {
+            const A = [
+                [parseFloat(document.getElementById('a00').value) || 0, parseFloat(document.getElementById('a01').value) || 0, parseFloat(document.getElementById('a02').value) || 0],
+                [parseFloat(document.getElementById('a10').value) || 0, parseFloat(document.getElementById('a11').value) || 0, parseFloat(document.getElementById('a12').value) || 0],
+                [parseFloat(document.getElementById('a20').value) || 0, parseFloat(document.getElementById('a21').value) || 0, parseFloat(document.getElementById('a22').value) || 0]
+            ];
+            const b = [
+                parseFloat(document.getElementById('b0').value) || 0,
+                parseFloat(document.getElementById('b1').value) || 0,
+                parseFloat(document.getElementById('b2').value) || 0
+            ];
+            return { A, b };
+        }
+
+        // Multiplicar matriz por vector
+        function matVecMult(A, v) {
+            return [
+                A[0][0]*v[0] + A[0][1]*v[1] + A[0][2]*v[2],
+                A[1][0]*v[0] + A[1][1]*v[1] + A[1][2]*v[2],
+                A[2][0]*v[0] + A[2][1]*v[1] + A[2][2]*v[2]
+            ];
+        }
+
+        // Norma 2 de un vector (Magnitud Euclidiana)
+        function normaL2(v) {
+            return Math.sqrt(v[0]*v[0] + v[1]*v[1] + v[2]*v[2]);
+        }
+
+        // Norma infinita de matriz (Suma de valores absolutos máxima por fila)
+        function normaInfinitaMatriz(M) {
+            let maxSuma = 0;
+            for(let i=0; i<3; i++) {
+                let suma = Math.abs(M[i][0]) + Math.abs(M[i][1]) + Math.abs(M[i][2]);
+                if(suma > maxSuma) maxSuma = suma;
+            }
+            return maxSuma;
+        }
+
+        // Inversa aproximada de una matriz 3x3 usando Adjunta (Determinante)
+        function invertirMatriz3x3(A) {
+            const det = A[0][0]*(A[1][1]*A[2][2] - A[1][2]*A[2][1]) -
+                        A[0][1]*(A[1][0]*A[2][2] - A[1][2]*A[2][0]) +
+                        A[0][2]*(A[1][0]*A[2][1] - A[1][1]*A[2][0]);
+            
+            if (Math.abs(det) < 1e-12) return null; // Singular
+
+            const inv = [
+                [0, 0, 0],
+                [0, 0, 0],
+                [0, 0, 0]
+            ];
+
+            inv[0][0] = (A[1][1]*A[2][2] - A[1][2]*A[2][1]) / det;
+            inv[0][1] = (A[0][2]*A[2][1] - A[0][1]*A[2][2]) / det;
+            inv[0][2] = (A[0][1]*A[1][2] - A[0][2]*A[1][1]) / det;
+
+            inv[1][0] = (A[1][2]*A[2][0] - A[1][0]*A[2][2]) / det;
+            inv[1][1] = (A[0][0]*A[2][2] - A[0][2]*A[2][0]) / det;
+            inv[1][2] = (A[0][2]*A[1][0] - A[0][0]*A[1][2]) / det;
+
+            inv[2][0] = (A[1][0]*A[2][1] - A[1][1]*A[2][0]) / det;
+            inv[2][1] = (A[0][1]*A[2][0] - A[0][0]*A[2][1]) / det;
+            inv[2][2] = (A[0][0]*A[1][1] - A[0][1]*A[1][0]) / det;
+
+            return inv;
+        }
+
+        // Estimación del Número de Condición usando Norma Infinita
+        function estimarNumeroCondicion(A) {
+            const normA = normaInfinitaMatriz(A);
+            const invA = invertirMatriz3x3(A);
+            if (!invA) return Infinity; // Singular
+            const normInvA = normaInfinitaMatriz(invA);
+            return normA * normInvA;
+        }
+
+
+        // IMPLEMENTACIÓN DE MÉTODOS NUMÉRICOS
+
+        // 1. Factorización LU con pivoteo parcial
+        function resolverLU(A, b) {
+            // Clonar matrices
+            let L = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+            let U = JSON.parse(JSON.stringify(A));
+            let P = [0, 1, 2]; // Permutaciones
+
+            // Eliminación con pivoteo parcial
+            for (let i = 0; i < 3; i++) {
+                // Encontrar pivote máximo
+                let maxRow = i;
+                let maxVal = Math.abs(U[i][i]);
+                for (let k = i + 1; k < 3; k++) {
+                    if (Math.abs(U[k][i]) > maxVal) {
+                        maxVal = Math.abs(U[k][i]);
+                        maxRow = k;
+                    }
+                }
+
+                // Intercambiar filas en U, P y sub-elementos de L
+                if (maxRow !== i) {
+                    let tempU = U[i]; U[i] = U[maxRow]; U[maxRow] = tempU;
+                    let tempP = P[i]; P[i] = P[maxRow]; P[maxRow] = tempP;
+                    
+                    // Intercambio parcial en L
+                    for(let col = 0; col < i; col++) {
+                        let tempL = L[i][col];
+                        L[i][col] = L[maxRow][col];
+                        L[maxRow][col] = tempL;
+                    }
+                }
+
+                // Eliminación
+                for (let j = i + 1; j < 3; j++) {
+                    if (Math.abs(U[i][i]) < 1e-12) {
+                        return { x: [NaN, NaN, NaN], iter: 0, error: NaN, conv: false }; // Matriz Singular
+                    }
+                    let factor = U[j][i] / U[i][i];
+                    L[j][i] = factor;
+                    for (let c = i; c < 3; c++) {
+                        U[j][c] -= factor * U[i][c];
+                    }
+                }
+            }
+
+            // Aplicar permutaciones al vector b
+            let Pb = [b[P[0]], b[P[1]], b[P[2]]];
+
+            // Resolver Ly = Pb (Sustitución progresiva)
+            let y = [0, 0, 0];
+            y[0] = Pb[0];
+            y[1] = Pb[1] - L[1][0]*y[0];
+            y[2] = Pb[2] - L[2][0]*y[0] - L[2][1]*y[1];
+
+            // Resolver Ux = y (Sustitución regresiva)
+            let x = [0, 0, 0];
+            if (Math.abs(U[2][2]) < 1e-12 || Math.abs(U[1][1]) < 1e-12 || Math.abs(U[0][0]) < 1e-12) {
+                return { x: [NaN, NaN, NaN], iter: 0, error: NaN, conv: false };
+            }
+            x[2] = y[2] / U[2][2];
+            x[1] = (y[1] - U[1][2]*x[2]) / U[1][1];
+            x[0] = (y[0] - U[0][1]*x[1] - U[0][2]*x[2]) / U[0][0];
+
+            // Calcular el error exacto de residuos b - Ax
+            let residual = matVecMult(A, x);
+            let error = normaL2([b[0]-residual[0], b[1]-residual[1], b[2]-residual[2]]);
+
+            return { x, iter: 1, error, conv: true };
+        }
+
+        // 2. Método de Jacobi
+        function resolverJacobi(A, b, maxIter, tol) {
+            let x = [0, 0, 0]; // Punto de partida inicial
+            let errores = [];
+            let conv = false;
+            let iter = 0;
+
+            for (let k = 0; k < maxIter; k++) {
+                let x_new = [0, 0, 0];
+                for (let i = 0; i < 3; i++) {
+                    let sum = 0;
+                    for (let j = 0; j < 3; j++) {
+                        if (i !== j) sum += A[i][j] * x[j];
+                    }
+                    if (Math.abs(A[i][i]) < 1e-12) return { x: [NaN,NaN,NaN], iter: k, errores, conv: false };
+                    x_new[i] = (b[i] - sum) / A[i][i];
+                }
+
+                // Cálculo de error (norma de la diferencia entre x sucesivas)
+                let diff = [x_new[0]-x[0], x_new[1]-x[1], x_new[2]-x[2]];
+                let err = normaL2(diff);
+                errores.push(err);
+                iter = k + 1;
+
+                x = x_new;
+
+                if (err < tol) {
+                    conv = true;
+                    break;
+                }
+                
+                // Evitar valores infinitos en inestabilidad
+                if (Number.isNaN(err) || !Number.isFinite(err)) {
+                    conv = false;
+                    break;
+                }
+            }
+            return { x, iter, error: errores[errores.length-1], errores, conv };
+        }
+
+        // 3. Método de Gauss-Seidel
+        function resolverGaussSeidel(A, b, maxIter, tol) {
+            let x = [0, 0, 0];
+            let errores = [];
+            let conv = false;
+            let iter = 0;
+
+            for (let k = 0; k < maxIter; k++) {
+                let x_old = [...x];
+                for (let i = 0; i < 3; i++) {
+                    let sum = 0;
+                    for (let j = 0; j < 3; j++) {
+                        if (i !== j) sum += A[i][j] * x[j];
+                    }
+                    if (Math.abs(A[i][i]) < 1e-12) return { x: [NaN,NaN,NaN], iter: k, errores, conv: false };
+                    x[i] = (b[i] - sum) / A[i][i];
+                }
+
+                let diff = [x[0]-x_old[0], x[1]-x_old[1], x[2]-x_old[2]];
+                let err = normaL2(diff);
+                errores.push(err);
+                iter = k + 1;
+
+                if (err < tol) {
+                    conv = true;
+                    break;
+                }
+
+                if (Number.isNaN(err) || !Number.isFinite(err)) {
+                    conv = false;
+                    break;
+                }
+            }
+            return { x, iter, error: errores[errores.length-1], errores, conv };
+        }
+
+        // 4. Método SOR (Successive Over-Relaxation)
+        function resolverSOR(A, b, w, maxIter, tol) {
+            let x = [0, 0, 0];
+            let errores = [];
+            let conv = false;
+            let iter = 0;
+
+            for (let k = 0; k < maxIter; k++) {
+                let x_old = [...x];
+                for (let i = 0; i < 3; i++) {
+                    let sum = 0;
+                    for (let j = 0; j < 3; j++) {
+                        if (i !== j) sum += A[i][j] * x[j];
+                    }
+                    if (Math.abs(A[i][i]) < 1e-12) return { x: [NaN,NaN,NaN], iter: k, errores, conv: false };
+                    let x_gs = (b[i] - sum) / A[i][i];
+                    x[i] = (1 - w) * x_old[i] + w * x_gs;
+                }
+
+                let diff = [x[0]-x_old[0], x[1]-x_old[1], x[2]-x_old[2]];
+                let err = normaL2(diff);
+                errores.push(err);
+                iter = k + 1;
+
+                if (err < tol) {
+                    conv = true;
+                    break;
+                }
+
+                if (Number.isNaN(err) || !Number.isFinite(err)) {
+                    conv = false;
+                    break;
+                }
+            }
+            return { x, iter, error: errores[errores.length-1], errores, conv };
+        }
+
+        // 5. Gradiente Conjugado Precondicionado (PCG) con Precondicionador Diagonal M = diag(A)⁻¹
+        // Algoritmo Mz solicitado:
+        // x = 0, r = b - A*x, z = M_inv*r, p = z, rz_old = r·z
+        // Mientras ||r|| > tol:
+        //   Ap = A*p
+        //   alpha = rz_old / (p·Ap)
+        //   x = x + alpha*p
+        //   r = r - alpha*Ap
+        //   z = M_inv * r
+        //   rz_new = r·z
+        //   beta = rz_new / rz_old
+        //   p = z + beta*p
+        //   rz_old = rz_new
+        function resolverPCG(A, b, maxIter, tol) {
+            let x = [0, 0, 0];
+            let errores = [];
+            let conv = false;
+            let iter = 0;
+
+            // Precondicionador diagonal inverso M_inv = diag(A)⁻¹
+            let M_inv = [0, 0, 0];
+            for(let i=0; i<3; i++) {
+                if(Math.abs(A[i][i]) < 1e-12) {
+                    return { x: [NaN, NaN, NaN], iter: 0, error: NaN, errores: [], conv: false };
+                }
+                M_inv[i] = 1.0 / A[i][i];
+            }
+
+            // r = b - A*x
+            let Ax = matVecMult(A, x);
+            let r = [b[0] - Ax[0], b[1] - Ax[1], b[2] - Ax[2]];
+            
+            // z = M_inv * r
+            let z = [M_inv[0]*r[0], M_inv[1]*r[1], M_inv[2]*r[2]];
+            
+            // p = z
+            let p = [...z];
+
+            // rz_old = r · z
+            let rz_old = r[0]*z[0] + r[1]*z[1] + r[2]*z[2];
+
+            let rNorm = normaL2(r);
+            errores.push(rNorm);
+
+            if (rNorm < tol) {
+                return { x, iter: 0, error: rNorm, errores, conv: true };
+            }
+
+            for (let k = 0; k < maxIter; k++) {
+                // Ap = A * p
+                let Ap = matVecMult(A, p);
+
+                // p · Ap
+                let p_Ap = p[0]*Ap[0] + p[1]*Ap[1] + p[2]*Ap[2];
+                if (Math.abs(p_Ap) < 1e-15) {
+                    break;
+                }
+
+                // alpha = rz_old / (p · Ap)
+                let alpha = rz_old / p_Ap;
+
+                // x = x + alpha * p
+                x[0] += alpha * p[0];
+                x[1] += alpha * p[1];
+                x[2] += alpha * p[2];
+
+                // r = r - alpha * Ap
+                r[0] -= alpha * Ap[0];
+                r[1] -= alpha * Ap[1];
+                r[2] -= alpha * Ap[2];
+
+                rNorm = normaL2(r);
+                errores.push(rNorm);
+                iter = k + 1;
+
+                if (rNorm < tol) {
+                    conv = true;
+                    break;
+                }
+
+                if (Number.isNaN(rNorm) || !Number.isFinite(rNorm)) {
+                    conv = false;
+                    break;
+                }
+
+                // z = M_inv * r
+                z = [M_inv[0]*r[0], M_inv[1]*r[1], M_inv[2]*r[2]];
+
+                // rz_new = r · z
+                let rz_new = r[0]*z[0] + r[1]*z[1] + r[2]*z[2];
+
+                // beta = rz_new / rz_old
+                let beta = rz_new / rz_old;
+
+                // p = z + beta * p
+                p[0] = z[0] + beta * p[0];
+                p[1] = z[1] + beta * p[1];
+                p[2] = z[2] + beta * p[2];
+
+                // rz_old = rz_new
+                rz_old = rz_new;
+            }
+
+            return { x, iter, error: rNorm, errores, conv };
+        }
+
+
+        // ACTUALIZACIÓN DE LA INTERFAZ Y RENDERIZACIÓN DE RESULTADOS
+        function resolverYVisualizar() {
+            const { A, b } = obtenerSistema();
+            const w = parseFloat(document.getElementById('sor-w').value) || 1.25;
+            const maxIter = parseInt(document.getElementById('max-iter').value) || 1000;
+            const tol = parseFloat(document.getElementById('tolerancia').value) || 1e-6;
+
+            // Diagnóstico de Condición κ(A)
+            const cond = estimarNumeroCondicion(A);
+            const condElem = document.getElementById('condicion-val');
+            const semaforo = document.getElementById('condicion-semaforo');
+            const alertBox = document.getElementById('alert-box');
+            const alertTitle = document.getElementById('alert-title');
+            const alertDesc = document.getElementById('alert-desc');
+
+            // Mostrar condicional de semáforo
+            if (cond === Infinity || Number.isNaN(cond)) {
+                condElem.textContent = "Singular (Det = 0)";
+                semaforo.className = "w-5 h-5 rounded-full bg-red-600 flex-shrink-0";
+                
+                alertBox.className = "mt-3 p-3 rounded-lg border text-xs bg-red-100 border-red-300 text-red-900 block";
+                alertTitle.textContent = "¡Matriz Singular detectada!";
+                alertDesc.textContent = "No es posible encontrar una solución única debido a que al menos dos planos son idénticos o paralelos.";
+            } else {
+                condElem.textContent = cond.toFixed(2);
+                if (cond < 50) {
+                    semaforo.className = "w-5 h-5 rounded-full bg-green-500 flex-shrink-0 animate-pulse";
+                    alertBox.className = "hidden";
+                } else if (cond >= 50 && cond <= 500) {
+                    semaforo.className = "w-5 h-5 rounded-full bg-yellow-500 flex-shrink-0";
+                    alertBox.className = "mt-3 p-3 rounded-lg border text-xs bg-yellow-50 border-yellow-300 text-yellow-900 block";
+                    alertTitle.textContent = "Advertencia: Sistema Moderadamente Condicionado";
+                    alertDesc.textContent = "Los métodos iterativos pueden requerir más iteraciones para encontrar un equilibrio exacto debido a la ligera colinealidad de los recursos.";
+                } else {
+                    semaforo.className = "w-5 h-5 rounded-full bg-red-600 flex-shrink-0 animate-bounce";
+                    alertBox.className = "mt-3 p-3 rounded-lg border text-xs bg-red-50 border-red-300 text-red-900 block";
+                    alertTitle.textContent = "¡ALERTA! Sistema Críticamente Mal Condicionado (κ > 100)";
+                    alertDesc.textContent = "Las fuentes nutricionales son casi redundantes. Pequeñas fluctuaciones en los requerimientos b producirán diferencias extremas en la solución alimenticia calculada.";
+                }
+            }
+
+            // Ejecución de los 5 métodos simultáneamente
+            const resLU = resolverLU(A, b);
+            const resJacobi = resolverJacobi(A, b, maxIter, tol);
+            const resGS = resolverGaussSeidel(A, b, maxIter, tol);
+            const resSOR = resolverSOR(A, b, w, maxIter, tol);
+            const resPCG = resolverPCG(A, b, maxIter, tol);
+
+            // Poblar tabla de resultados
+            const tbody = document.getElementById('tabla-resultados-body');
+            tbody.innerHTML = '';
+
+            const metodos = [
+                { nombre: "Factorización LU", res: resLU, clase: "font-semibold" },
+                { nombre: "Jacobi", res: resJacobi, clase: "" },
+                { nombre: "Gauss-Seidel", res: resGS, clase: "" },
+                { nombre: `SOR (ω = ${w})`, res: resSOR, clase: "" },
+                { nombre: "Gradiente Conjugado Prec.", res: resPCG, clase: "font-semibold text-navy-800" }
+            ];
+
+            metodos.forEach(m => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition-colors";
+                
+                const solStr = m.res.x.some(v => Number.isNaN(v)) 
+                    ? `<span class="text-red-500 font-semibold">Inestable / Divergente</span>` 
+                    : `[${m.res.x[0].toFixed(3)}, ${m.res.x[1].toFixed(3)}, ${m.res.x[2].toFixed(3)}]`;
+
+                const convIcon = m.res.conv 
+                    ? `<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-green-100 text-green-800">SÍ</span>`
+                    : `<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-red-100 text-red-800">NO</span>`;
+
+                tr.innerHTML = `
+                    <td class="py-3 px-4 ${m.clase}">${m.nombre}</td>
+                    <td class="py-3 px-2 font-mono text-xs">${solStr}</td>
+                    <td class="py-3 px-2 text-center font-semibold">${m.res.iter}</td>
+                    <td class="py-3 px-2 font-mono text-[11px] text-slate-500">${m.res.error !== undefined && !Number.isNaN(m.res.error) ? m.res.error.toExponential(4) : 'N/A'}</td>
+                    <td class="py-3 px-4 text-center">${convIcon}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Actualizar interpretación biológica de la solución (Usando LU como referencia por ser directo)
+            actualizarInterpretacion(resLU.x, cond);
+
+            // Actualizar Gráfico de Convergencia
+            actualizarGrafico(resJacobi, resGS, resSOR, resPCG);
+
+            // Actualizar Planos 3D
+            actualizarPlanos3D(A, b, resLU.x);
+        }
+
+        // BIOLOGÍA APLICADA: Interpretaciones dinámicas
+        function actualizarInterpretacion(x, cond) {
+            const bioText = document.getElementById('interpretacion-bio');
+            
+            if (x.some(val => Number.isNaN(val) || !Number.isFinite(val))) {
+                bioText.innerHTML = "<strong>Error Metabólico:</strong> No es posible determinar el requerimiento balanceado. La combinación de nutrientes suministrada no tiene una solución fisiológica viable o el sistema de análisis ha colapsado debido a singularidades nutricionales.";
+                return;
+            }
+
+            const [p, l, c] = x;
+            
+            let estadoSalud = "";
+            if (p < 0 || l < 0 || c < 0) {
+                estadoSalud = `<span class="text-red-600 font-bold">Inviabilidad Fisiológica Grave:</span> Los valores calculados contienen tasas negativas ([${p.toFixed(2)}, ${l.toFixed(2)}, ${c.toFixed(2)}]). Esto indica que la oferta de recursos alimentarios del hábitat es incapaz de sostener la homeostasis biológica de las aves, forzándolas a la desnutrición extrema o muerte metabólica.`;
+            } else {
+                const total = p + l + c;
+                const pctP = (p / total) * 100;
+                const pctL = (l / total) * 100;
+                const pctC = (c / total) * 100;
+
+                estadoSalud = `<strong>Perfil de Dieta Consumido:</strong> Proteínas <strong>${pctP.toFixed(1)}%</strong>, Lípidos <strong>${pctL.toFixed(1)}%</strong>, Carbohidratos <strong>${pctC.toFixed(1)}%</strong>.<br class="mb-2">`;
+                
+                if (pctP > 45) {
+                    estadoSalud += `Este consumo es hiperproteico, ideal para el desarrollo muscular rápido y plumaje de pichones neotropicales en etapas tempranas de anidación.`;
+                } else if (pctL > 45) {
+                    estadoSalud += `Este patrón es hiperlipídico, consistente con aves migratorias (ej. paseriformes neotropicales de largas distancias) acumulando grasa subcutánea de alta densidad energética para resistir vuelos transcontinentales.`;
+                } else if (pctC > 50) {
+                    estadoSalud += `Predomina el perfil carbohidratado, común en especies frugívoras/nectarívoras activas del sotobosque que requieren energía rápida de rápida metabolización.`;
+                } else {
+                    estadoSalud += `Corresponde a una dieta balanceada de mantenimiento general, común en temporadas no reproductivas con bajo estrés biológico.`;
+                }
+            }
+
+            if (cond > 500) {
+                estadoSalud += `<br><span class="text-orange-700 block mt-2"><strong>Nota Eco-Numérica:</strong> Al estar el escenario mal condicionado (κ ≈ ${cond.toFixed(0)}), pequeños cambios en la fenología de las plantas del bosque lluvioso (matriz A) causarán un desajuste dramático en la asimilación del ave, demostrando la alta vulnerabilidad de las especies especialistas al cambio climático.</span>`;
+            }
+
+            bioText.innerHTML = estadoSalud;
+        }
+
+        // CONFIGURACIÓN DE CHART.JS (Errores vs Iteración)
+        function actualizarGrafico(jac, gs, sor, pcg) {
+            const ctx = document.getElementById('chartConvergencia').getContext('2d');
+            
+            // Reconstruir gráfico si ya existía
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            // Encontrar la longitud máxima para el eje X
+            const maxL = Math.max(jac.errores.length, gs.errores.length, sor.errores.length, pcg.errores.length);
+            const labels = Array.from({length: Math.min(maxL, 100)}, (_, i) => i + 1); // Truncamos a 100 para mejor visualización
+
+            // Cortar arreglos a un tamaño visualmente agradable
+            const jacData = jac.errores.slice(0, 100);
+            const gsData = gs.errores.slice(0, 100);
+            const sorData = sor.errores.slice(0, 100);
+            const pcgData = pcg.errores.slice(0, 100);
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Jacobi',
+                            data: jacData,
+                            borderColor: '#EC407A',
+                            borderWidth: 2,
+                            fill: false,
+                            tension: 0.1,
+                            pointRadius: 2
+                        },
+                        {
+                            label: 'Gauss-Seidel',
+                            data: gsData,
+                            borderColor: '#26A69A',
+                            borderWidth: 2,
+                            fill: false,
+                            tension: 0.1,
+                            pointRadius: 2
+                        },
+                        {
+                            label: 'SOR',
+                            data: sorData,
+                            borderColor: '#AB47BC',
+                            borderWidth: 2,
+                            fill: false,
+                            tension: 0.1,
+                            pointRadius: 2
+                        },
+                        {
+                            label: 'PCG (Gradiente Conjugado)',
+                            data: pcgData,
+                            borderColor: '#29B6F6',
+                            borderWidth: 2.5,
+                            fill: false,
+                            tension: 0.1,
+                            pointRadius: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            type: 'logarithmic',
+                            title: {
+                                display: true,
+                                text: 'Error Log₁₀( ||e|| )',
+                                color: '#475569',
+                                font: { weight: 'bold' }
+                            },
+                            ticks: {
+                                callback: function (value) {
+                                    return value.toExponential(0);
+                                }
+                            },
+                            grid: {
+                                color: '#e2e8f0'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Iteración',
+                                color: '#475569',
+                                font: { weight: 'bold' }
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                boxWidth: 12,
+                                font: { size: 11 }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+
+        // VISUALIZACIÓN EN TRES DIMENSIONES (Three.js)
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+
+            // Escena, cámara y renderizador
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0f172a); // Fondo oscuro pizarra premium
+
+            camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+            camera.position.set(12, 12, 12);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(width, height);
+            container.appendChild(renderer.domElement);
+
+            // Controles de Cámara interactivos
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+
+            // Luces
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.8);
+            dirLight1.position.set(15, 20, 10);
+            scene.add(dirLight1);
+
+            const dirLight2 = new THREE.DirectionalLight(0x2e75b6, 0.4);
+            dirLight2.position.set(-15, -20, -10);
+            scene.add(dirLight2);
+
+            // Añadir rejilla base (Grid) y ejes
+            const gridHelper = new THREE.GridHelper(30, 30, 0x475569, 0x334155);
+            gridHelper.position.y = -0.01; // ligeramente abajo para no chocar
+            scene.add(gridHelper);
+
+            const axesHelper = new THREE.AxesHelper(15);
+            scene.add(axesHelper);
+
+            // Empezar ciclo de animación cuando esté montado
+            animate();
+
+            // Escuchar cambios de tamaño
+            window.addEventListener('resize', () => {
+                if (container) {
+                    const w = container.clientWidth;
+                    const h = container.clientHeight;
+                    renderer.setSize(w, h);
+                    camera.aspect = w / h;
+                    camera.updateProjectionMatrix();
+                }
+            });
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (controls) controls.update();
+            if (renderer && scene && camera) renderer.render(scene, camera);
+        }
+
+        // Dibujar los tres planos de ecuaciones en Three.js
+        // La ecuación de cada plano es: a_i0 * x + a_i1 * y + a_i2 * z = b_i
+        // Despejamos z para graficar una malla: z = (b_i - a_i0 * x - a_i1 * y) / a_i2
+        function actualizarPlanos3D(A, b, solucion) {
+            if (!scene) return;
+
+            // Limpiar planos anteriores
+            planeMeshes.forEach(mesh => scene.add && scene.remove(mesh));
+            planeMeshes = [];
+
+            if (intersectionPointMesh) {
+                scene.remove(intersectionPointMesh);
+                intersectionPointMesh = null;
+            }
+
+            // Colores correspondientes a cada ecuación (Plano)
+            const colores = [0xE57373, 0x81C784, 0x64B5F6]; // Rojo suave, verde suave, azul suave
+
+            // Dimensiones físicas de la grilla de graficado
+            const range = 6;
+            const segments = 15;
+
+            for (let eq = 0; eq < 3; eq++) {
+                const coef = A[eq];
+                const rVal = b[eq];
+
+                // Crear Geometría Paramétrica manual de plano
+                const geometry = new THREE.PlaneGeometry(range * 2, range * 2, segments, segments);
+                const pos = geometry.attributes.position;
+
+                // Modificar coordenadas de los vértices según la ecuación del plano
+                for (let i = 0; i < pos.count; i++) {
+                    const vx = pos.getX(i);
+                    const vy = pos.getY(i);
+                    let vz = 0;
+
+                    if (Math.abs(coef[2]) > 1e-6) {
+                        // Plano no vertical en Z: z = (b - a_0*x - a_1*y) / a_2
+                        vz = (rVal - coef[0] * vx - coef[1] * vy) / coef[2];
+                    } else if (Math.abs(coef[1]) > 1e-6) {
+                        // Plano vertical en Z, inclinado en Y: y = (b - a_0*x) / a_1
+                        // Mapeamos temporalmente el plano para evitar distorsiones
+                        vz = vy; // Mantenemos vy original
+                        const corregirY = (rVal - coef[0] * vx) / coef[1];
+                        pos.setY(i, corregirY);
+                    } else if (Math.abs(coef[0]) > 1e-6) {
+                        // Plano totalmente vertical paralelos a YZ: x = b / a_0
+                        const corregirX = rVal / coef[0];
+                        pos.setX(i, corregirX);
+                        vz = vy;
+                    }
+
+                    pos.setZ(i, vz);
+                }
+
+                geometry.computeVertexNormals();
+
+                // Material transparente de doble cara
+                const material = new THREE.MeshPhongMaterial({
+                    color: colores[eq],
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.65,
+                    wireframe: false,
+                    shininess: 40
+                });
+
+                const mesh = new THREE.Mesh(geometry, material);
+                scene.add(mesh);
+                planeMeshes.push(mesh);
+            }
+
+            // Agregar marcador esférico en el punto de intersección (Solución)
+            const tieneSolValida = solucion && !solucion.some(val => Number.isNaN(val) || !Number.isFinite(val));
+            if (tieneSolValida) {
+                const sphereGeo = new THREE.SphereGeometry(0.35, 32, 32);
+                const sphereMat = new THREE.MeshBasicMaterial({
+                    color: 0xFED766, // Color amarillo vibrante
+                    transparent: false
+                });
+                intersectionPointMesh = new THREE.Mesh(sphereGeo, sphereMat);
+                intersectionPointMesh.position.set(solucion[0], solucion[1], solucion[2]);
+                scene.add(intersectionPointMesh);
+
+                // Re-centrar la cámara hacia la solución con amortiguación
+                controls.target.set(solucion[0], solucion[1], solucion[2]);
+            } else {
+                controls.target.set(0, 0, 0);
+            }
+        }
+
+        // Ejecutar al iniciar la página
+        window.onload = function() {
+            // Inicializar el espacio 3D
+            initThreeJS();
+            // Cargar por defecto el Escenario Ideal
+            cargarEscenario('ideal');
+        };
+    </script>
+</body>
+</html>
